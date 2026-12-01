@@ -304,6 +304,7 @@ ENUM TraitEdge::Type TraitEdgeType
 ENUM TraitEdge::VisualStyle TraitEdgeVisualStyle
 ENUM TraitNode::Type TraitNodeType
 ENUM TraitNodeEntry::NodeEntryType TraitNodeEntryType
+ENUM TraitSystem::VariationType TraitSystemVariationType
 ENUM TransmogDefaultLevel::ExpansionID ExpansionLevels
 ENUM TransmogOutfitEntry::SetType TransmogOutfitSetType
 ENUM TransmogOutfitEntry::Source TransmogOutfitEntrySource
@@ -577,6 +578,8 @@ FLAGS SpellMisc::SchoolMask DamageClass
 FLAGS SpellShapeshiftForm::Flags SpellShapeshiftFormFlags
 FLAGS SpellTargetRestrictions::TargetCreatureType TargetCreatureType // Seeded from CreatureType.db2
 FLAGS SpellTargetRestrictions::Targets TargetFlags
+FLAGS SpellVisual::Flags SpellVisualFlags
+FLAGS SpellVisualKit::Flags[0] SpellVisualKitFlags
 FLAGS SpellVisualKitModelAttach::Flags SpellVisualKitModelAttachFlags 
 FLAGS Stationery::Flags StetioneryFlags
 FLAGS SummonProperties::Flags SummonPropertiesFlags
@@ -586,6 +589,7 @@ FLAGS TraitCond::Flags TraitCondFlags
 FLAGS TraitCurrency::Flags TraitCurrencyFlags
 FLAGS TraitNode::Flags TraitNodeFlags
 FLAGS TraitNodeGroup::Flags TraitNodeGroupFlags
+FLAGS TraitSystem::Flags TraitSystemFlags
 FLAGS TraitTree::Flags TraitTreeFlags
 FLAGS TransmogIllusion::Flags TransmogIllusionFlags
 FLAGS TransmogOutfitEntry::Flags TransmogOutfitEntryFlags
