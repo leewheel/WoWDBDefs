@@ -90,6 +90,14 @@ public sealed class WdbcTable
     public bool IsGeneric { get; private set; }
     public string UnresolvedReason { get; private set; }
 
+    // By leewheel 20261204 文件头字段数被纠正过：记下原始值，供界面提示与保存时写回。
+    /// <summary>头部字段数是否被自动纠正过（原始表把列数写少了）。</summary>
+    public bool FieldsCountCorrected { get; private set; }
+    /// <summary>文件头里原本写的字段数（纠正前）。</summary>
+    public int FieldsCountDeclared { get; private set; } = -1;
+    /// <summary>纠正字段数时允许探测的最大列数偏差。</summary>
+    private const int MaxFieldDrift = 8;
+
     private WdbcTable()
     {
     }
@@ -168,17 +176,40 @@ public sealed class WdbcTable
     }
 
     /// <summary>没有可用定义，按固定宽度把记录切成若干整数列。</summary>
+    // By leewheel 20261204 兼容魔改表的错误字段数：
+    //   有些自定义表（如 COA 的 VanityCollection.dbc）头里的字段数写少了，
+    //   实际是 N 列、头里写 N-1，导致 记录长度 ÷ 字段数 除不尽（如 308 ÷ 76 余 4）。
+    //   原实现直接抛「无法均分」，用户就打不开这种表。
+    //   这里改成：先在 字段数 附近（±MaxFieldDrift）找能让记录长度整除的列数，
+    //   找到就按它建列，并如实标注「文件头字段数不准，已按 X 列解析」，不隐藏问题。
     private void BuildGenericColumns()
     {
-        var width = FieldsCount > 0 && RecordSize % FieldsCount == 0 ? RecordSize / FieldsCount : 0;
+        var declared = FieldsCount > 0 ? FieldsCount : 0;
+
+        // 正常路径：头里的字段数本身就能整除，且每列宽度是 1/2/4/8 字节。
+        var width = declared > 0 && RecordSize % declared == 0 ? RecordSize / declared : 0;
+        var resolvedFields = declared;
+
         if (width is not (1 or 2 or 4 or 8))
         {
-            throw new InvalidDataException(
-                $"没有可用的定义，且无法把每条 {RecordSize} 字节均分成 {FieldsCount} 个字段。");
+            // 兼容路径：头里的字段数不准，去附近找真正能整除的列数。
+            var found = TryResolveFieldCount(declared, out var fixedFields, out var fixedWidth);
+            if (!found)
+            {
+                throw new InvalidDataException(
+                    $"没有可用的定义，且无法把每条 {RecordSize} 字节均分成 {declared} 个字段" +
+                    $"（已在 {declared - MaxFieldDrift}~{declared + MaxFieldDrift} 列范围内尝试，均除不尽）。");
+            }
+            resolvedFields = fixedFields;
+            width = fixedWidth;
+            // 记录实际列数，后续保存时按真实列写回头部，避免再次踩坑。
+            FieldsCount = resolvedFields;
+            FieldsCountCorrected = true;
+            FieldsCountDeclared = declared;
         }
 
-        var columns = new List<WdbcColumn>(FieldsCount);
-        for (var i = 0; i < FieldsCount; i++)
+        var columns = new List<WdbcColumn>(resolvedFields);
+        for (var i = 0; i < resolvedFields; i++)
         {
             columns.Add(new WdbcColumn
             {
@@ -191,7 +222,11 @@ public sealed class WdbcTable
                 IsId = i == 0,
                 DbType = "int",
                 Verified = false,
-                Comment = "无定义文件，只能按原始数值查看/编辑"
+                // By leewheel 20261204 表头字段数被修正过时，把真相写进备注，别让人以为是原样。
+                Comment = FieldsCountCorrected
+                    ? $"无定义文件；文件头写 {FieldsCountDeclared} 列但记录长 {RecordSize} 字节除不尽，" +
+                      $"已按 {resolvedFields} 列（每列 {width} 字节）解析，保存时会把头部改回 {resolvedFields} 列"
+                    : "无定义文件，只能按原始数值查看/编辑"
             });
         }
 
@@ -200,6 +235,36 @@ public sealed class WdbcTable
         LocaleWidth = 0;
         Version = default;
         BuildString = null;
+    }
+
+    /// <summary>字段数写错时，在附近找一个能让记录长度整除、且每列宽度合法的列数。</summary>
+    private bool TryResolveFieldCount(int declared, out int fields, out int width)
+    {
+        fields = 0;
+        width = 0;
+        if (declared <= 0 || RecordSize <= 0)
+            return false;
+
+        // 优先「列数变多」（头里漏记列是这类表的常见毛病，如 76→77），
+        // 再试「列数变少」；同距离时优先大列数。
+        for (var drift = 0; drift <= MaxFieldDrift; drift++)
+        {
+            foreach (var candidate in drift == 0
+                         ? new[] { declared }
+                         : new[] { declared + drift, declared - drift })
+            {
+                if (candidate <= 0) continue;
+                if (RecordSize % candidate != 0) continue;
+                var w = RecordSize / candidate;
+                if (w is 1 or 2 or 4 or 8)
+                {
+                    fields = candidate;
+                    width = w;
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     #region 版本与列

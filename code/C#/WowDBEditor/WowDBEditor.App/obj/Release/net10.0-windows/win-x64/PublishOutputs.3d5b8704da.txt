@@ -1,0 +1,8 @@
+G:\WOW-COA\Tempfiles\build_out\WowDBEditor.pdb
+G:\WOW-COA\Tempfiles\build_out\D3DCompiler_47_cor3.dll
+G:\WOW-COA\Tempfiles\build_out\PenImc_cor3.dll
+G:\WOW-COA\Tempfiles\build_out\PresentationNative_cor3.dll
+G:\WOW-COA\Tempfiles\build_out\vcruntime140_cor3.dll
+G:\WOW-COA\Tempfiles\build_out\wpfgfx_cor3.dll
+G:\WOW-COA\Tempfiles\build_out\WowDBEditor.Core.pdb
+G:\WOW-COA\Tempfiles\build_out\WowDBEditor.exe

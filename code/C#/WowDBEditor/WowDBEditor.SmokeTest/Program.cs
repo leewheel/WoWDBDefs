@@ -14,6 +14,20 @@ var definitions = new DefinitionService(definitionsDir);
 if (args.Contains("--mysql"))
     return await WowDBEditor.SmokeTest.MySqlLiveTest.RunAsync(definitions);
 
+// By leewheel 20261204 字段数写错的表（头写 76 列、实际 77 列）必须能打开
+if (args.Contains("--fielddrift"))
+{
+    // 先跑真实的 76 列原版（这条才是要验证的路径），再跑已修正的 77 列成品
+    var driftCases = new[]
+    {
+        @"G://WOW-COA//Tempfiles//chk//A_原版ZG_VanityCollection.dbc",
+        @"G://WOW-COA//Document//update-packages//2026.12.04//Pre_Update//client//data//dbc//patch-ZZN.mpq//VanityCollection.dbc",
+    };
+    foreach (var path in driftCases)
+        WowDBEditor.SmokeTest.FieldCountDriftTest.Run(definitions, path);
+    return 0;
+}
+
 var workDir = Path.Combine(Path.GetTempPath(), "WowDBEditorSmoke");
 Directory.CreateDirectory(workDir);
 
