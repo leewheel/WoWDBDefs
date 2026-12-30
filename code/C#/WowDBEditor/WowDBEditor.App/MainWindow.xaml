@@ -30,6 +30,8 @@
                 <Separator/>
                 <MenuItem x:Name="MenuExportMySql" Header="导出到 MySQL 数据库…" Click="ExportMySql_Click"/>
                 <MenuItem x:Name="MenuImportMySql" Header="从 MySQL 数据库导入…" Click="ImportMySql_Click"/>
+                <Separator/>
+                <MenuItem x:Name="MenuCompare" Header="比较两个表…" Click="CompareTables_Click"/>
             </MenuItem>
             <MenuItem Header="视图(_V)">
                 <MenuItem x:Name="MenuToggleDetail" Header="显示字段面板" IsCheckable="True" IsChecked="True"
@@ -39,6 +41,12 @@
             <MenuItem Header="工具(_T)">
                 <MenuItem Header="设置…" Click="Settings_Click"/>
                 <MenuItem Header="重新加载定义缓存" Click="ReloadDefinitions_Click"/>
+                <Separator/>
+                <MenuItem x:Name="MenuFixCurrentHeader" Header="DBC 文件格式诊断与修复…（看表头详情，只改文件头）"
+                          Click="FixCurrentHeader_Click"/>
+                <MenuItem Header="批量检测与修复 DBC 格式…（扫描目录）" Click="ScanHeaderFix_Click"/>
+                <Separator/>
+                <MenuItem Header="MCP 接口（AI 直连本窗口）…" Click="McpInfo_Click"/>
             </MenuItem>
             <MenuItem Header="帮助(_H)">
                 <MenuItem Header="使用说明" Click="Help_Click"/>

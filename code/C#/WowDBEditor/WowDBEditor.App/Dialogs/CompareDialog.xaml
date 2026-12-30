@@ -1,0 +1,106 @@
+<Window x:Class="WowDBEditor.App.Dialogs.CompareDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="比较两个 DBC/DB2" Width="1180" Height="780" MinWidth="900" MinHeight="560"
+        Icon="pack://application:,,,/Assets/app.ico"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResize" ShowInTaskbar="False">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Margin="0,0,0,10"
+                   Text="按 ID（或行号）逐行对齐两份表，列出新增 / 删除的行以及每个字段的取值变化。适合对比同一个表的新旧两版（例如更新包里改过的 dbc），也可以拿服务端和客户端的两份文件互相校验。"/>
+
+        <Grid Grid.Row="1" Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="A（基准）：" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBox x:Name="PathABox" Grid.Column="1" VerticalAlignment="Center"/>
+            <Button Grid.Column="2" Content="浏览…" Width="82" Margin="8,0,0,0" Click="BrowseA_Click"/>
+            <Button Grid.Column="3" Content="用当前文件" Width="96" Margin="8,0,0,0" Click="UseCurrent_Click"/>
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="B（对比）：" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBox x:Name="PathBBox" Grid.Column="1" VerticalAlignment="Center"/>
+            <Button Grid.Column="2" Content="浏览…" Width="82" Margin="8,0,0,0" Click="BrowseB_Click"/>
+            <Button Grid.Column="3" Content="交换 A / B" Width="96" Margin="8,0,0,0" Click="Swap_Click"/>
+        </Grid>
+
+        <Grid Grid.Row="3" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="对齐方式：" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <ComboBox x:Name="AlignBox" Grid.Column="1" Width="150" SelectedIndex="0" VerticalAlignment="Center">
+                <ComboBoxItem Content="按 ID 对齐"/>
+                <ComboBoxItem Content="按行序对齐"/>
+            </ComboBox>
+            <TextBlock Grid.Column="2" Text="显示：" VerticalAlignment="Center" Margin="16,0,8,0"/>
+            <ComboBox x:Name="FilterBox" Grid.Column="3" Width="130" SelectedIndex="0" VerticalAlignment="Center"
+                      SelectionChanged="Filter_Changed">
+                <ComboBoxItem Content="全部差异"/>
+                <ComboBoxItem Content="只看修改"/>
+                <ComboBoxItem Content="只看新增"/>
+                <ComboBoxItem Content="只看删除"/>
+            </ComboBox>
+            <Button x:Name="CompareButton" Grid.Column="5" Content="开始比较" Width="100" Margin="0,0,8,0"
+                    Click="Compare_Click"/>
+            <Button x:Name="ExportButton" Grid.Column="6" Content="导出报告…" Width="100" IsEnabled="False"
+                    Click="Export_Click"/>
+        </Grid>
+
+        <Border Grid.Row="4" Background="{StaticResource PanelBackground}" Padding="10,8" Margin="0,0,0,8"
+                CornerRadius="4">
+            <TextBlock x:Name="SummaryText" TextWrapping="Wrap" Text="选择两个文件后点「开始比较」。" />
+        </Border>
+
+        <DataGrid x:Name="ResultGrid" Grid.Row="5" AutoGenerateColumns="False" IsReadOnly="True"
+                  HeadersVisibility="Column" SelectionMode="Extended" CanUserAddRows="False"
+                  CanUserDeleteRows="False" GridLinesVisibility="Horizontal" EnableRowVirtualization="True"
+                  EnableColumnVirtualization="True" VirtualizingPanel.IsVirtualizing="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="类型" Binding="{Binding KindText}" Width="60"/>
+                <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="90"/>
+                <DataGridTextColumn Header="A 行" Binding="{Binding IndexA}" Width="64"/>
+                <DataGridTextColumn Header="B 行" Binding="{Binding IndexB}" Width="64"/>
+                <DataGridTextColumn Header="字段" Binding="{Binding Column}" Width="200"/>
+                <DataGridTextColumn Header="A 值" Binding="{Binding ValueA}" Width="*"/>
+                <DataGridTextColumn Header="B 值" Binding="{Binding ValueB}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <Grid Grid.Row="6" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="StatusText" Grid.Column="0" TextWrapping="Wrap" VerticalAlignment="Center"
+                       Foreground="{StaticResource MutedForeground}" Text=""/>
+            <Button Grid.Column="1" Content="关闭" Width="90" Click="Close_Click" IsCancel="True"/>
+        </Grid>
+    </Grid>
+</Window>

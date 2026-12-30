@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("WowDBEditor")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+280a7435b6869b66a93febab51df137f248add43")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+42bde967449c9a44135c61c3945397cb86088e4a")]
 [assembly: System.Reflection.AssemblyProductAttribute("WowDBEditor")]
 [assembly: System.Reflection.AssemblyTitleAttribute("WowDBEditor")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

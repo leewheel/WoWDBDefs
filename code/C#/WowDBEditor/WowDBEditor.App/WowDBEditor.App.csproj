@@ -9,6 +9,7 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>WowDBEditor.App</RootNamespace>
     <AssemblyName>WowDBEditor</AssemblyName>
+    <StartupObject>WowDBEditor.App.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>

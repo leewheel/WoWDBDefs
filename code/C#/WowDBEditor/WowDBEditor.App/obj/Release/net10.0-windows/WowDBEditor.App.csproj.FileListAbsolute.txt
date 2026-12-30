@@ -36,3 +36,11 @@ G:\WoWTools\DBReader\WoWDBDefs\code\C#\WowDBEditor\WowDBEditor.App\obj\Release\n
 G:\WoWTools\DBReader\WoWDBDefs\code\C#\WowDBEditor\WowDBEditor.App\obj\Release\net10.0-windows\ref\WowDBEditor.dll
 G:\WoWTools\DBReader\WoWDBDefs\code\C#\WowDBEditor\WowDBEditor.App\obj\Release\net10.0-windows\Dialogs\SqlExportDialog.baml
 G:\WoWTools\DBReader\WoWDBDefs\code\C#\WowDBEditor\WowDBEditor.App\obj\Release\net10.0-windows\Dialogs\SqlExportDialog.g.cs
+G:\WoWTools\DBReader\WoWDBDefs\code\C#\WowDBEditor\WowDBEditor.App\obj\Release\net10.0-windows\Dialogs\CompareDialog.baml
+G:\WoWTools\DBReader\WoWDBDefs\code\C#\WowDBEditor\WowDBEditor.App\obj\Release\net10.0-windows\Dialogs\CompareDialog.g.cs
+G:\WoWTools\DBReader\WoWDBDefs\code\C#\WowDBEditor\WowDBEditor.App\obj\Release\net10.0-windows\Dialogs\McpInfoDialog.baml
+G:\WoWTools\DBReader\WoWDBDefs\code\C#\WowDBEditor\WowDBEditor.App\obj\Release\net10.0-windows\Dialogs\McpInfoDialog.g.cs
+G:\WoWTools\DBReader\WoWDBDefs\code\C#\WowDBEditor\WowDBEditor.App\obj\Release\net10.0-windows\Dialogs\RepairDialog.baml
+G:\WoWTools\DBReader\WoWDBDefs\code\C#\WowDBEditor\WowDBEditor.App\obj\Release\net10.0-windows\Dialogs\RepairDialog.g.cs
+G:\WoWTools\DBReader\WoWDBDefs\code\C#\WowDBEditor\WowDBEditor.App\obj\Release\net10.0-windows\Dialogs\FormatDiagnoseDialog.baml
+G:\WoWTools\DBReader\WoWDBDefs\code\C#\WowDBEditor\WowDBEditor.App\obj\Release\net10.0-windows\Dialogs\FormatDiagnoseDialog.g.cs

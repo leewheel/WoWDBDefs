@@ -68,6 +68,7 @@ public partial class MainWindow : Window
         UpdateUiState();
         UpdateTitle();
         RebuildRecentMenu();
+        StartMcpBridge();
 
         var args = Environment.GetCommandLineArgs();
         if (args.Length > 1 && File.Exists(args[1]))
@@ -88,7 +89,33 @@ public partial class MainWindow : Window
         MenuImportSql.IsEnabled = hasTable;
         MenuExportMySql.IsEnabled = hasTable;
         MenuImportMySql.IsEnabled = hasTable;
+        MenuFixCurrentHeader.IsEnabled = hasTable;
+        MenuCompare.IsEnabled = definitions != null;
         CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>比较两个 DBC/DB2：A 默认取当前打开的文件。</summary>
+    private void CompareTables_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureDefinitions())
+            return;
+
+        var start = currentTable != null
+            ? Path.GetDirectoryName(currentTable.FilePath)
+            : settings.LastOpenDirectory;
+        var dialog = new CompareDialog(definitions, start, currentTable?.FilePath) { Owner = this };
+        dialog.ShowDialog();
+        SetStatus("比较完成。");
+    }
+
+    private void McpInfo_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new McpInfoDialog(definitions?.DefinitionsDirectory ?? settings.DefinitionsDirectory,
+            mcpServer?.Url, McpStatusText, currentTable)
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
     }
 
     private void UpdateTitle()
@@ -190,9 +217,13 @@ public partial class MainWindow : Window
             OpenPath(dialog.FileName);
     }
 
-    private void OpenPath(string path)
+    private void OpenPath(string path, bool skipFormatCheck = false)
     {
         if (!EnsureDefinitions())
+            return;
+
+        // 打开前先诊断格式：数据完好、只是文件头/尾部写坏的文件，提示一键修复并重开
+        if (!skipFormatCheck && OfferFormatRepairIfNeeded(path))
             return;
 
         DbTable table = null;
@@ -277,11 +308,16 @@ public partial class MainWindow : Window
         if (table.IsGeneric)
         {
             var nl2 = Environment.NewLine;
+            var headerNote = table.HeaderFieldsCorrected
+                ? nl2 + nl2 + $"另外：这个文件的头部字段数写少了（头写 {table.HeaderFieldsDeclared} 列，实际 " +
+                  $"{table.Columns.Count} 列）。可点「工具 → 修复当前文件的格式问题」把它改回真实列数——" +
+                  "只改文件头，数据一个字节都不动；客户端按头里的列数切记录，头写错会整条错位。"
+                : "";
             MessageBox.Show(this,
                 $"这张表没能匹配到可用的结构定义：{table.UnresolvedReason}。" + nl2 + nl2 +
                 "已按「原始数值模式」打开：列名是 ID / Field_1 / Field_2 …，单元格里是文件中的原始整数。" + nl2 +
                 "可以查看、修改、保存，但编辑器不知道每个字段的含义。" + nl2 + nl2 +
-                "想按字段名编辑的话，需要把对应的 .dbd 定义文件放进 definitions 目录。",
+                "想按字段名编辑的话，需要把对应的 .dbd 定义文件放进 definitions 目录。" + headerNote,
                 "原始数值模式", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
@@ -312,9 +348,85 @@ public partial class MainWindow : Window
         SetStatus($"已打开 {Path.GetFileName(path)}（{table.RowCount:N0} 行）");
     }
 
-    private void LoadTable(DbTable table, string build)
+    /// <summary>
+    /// 打开前诊断文件格式：发现“数据完好、格式坏了”且可修的情况就弹出格式诊断窗口，
+    /// 让用户看清哪里坏了、改什么，再由用户决定「修复并打开 / 按原样打开 / 取消」。
+    /// 返回 true 表示这次打开已由本方法接管（修好重开 / 用户取消），调用方不要再按原路径打开。
+    /// </summary>
+    private bool OfferFormatRepairIfNeeded(string path)
     {
-        suppressDirty = true;
+        var report = WdbcFormatRepair.Inspect(path);
+        if (!report.CanFix)
+            return false;
+
+        var dialog = new FormatDiagnoseDialog(path, openMode: true) { Owner = this };
+        dialog.ShowDialog();
+
+        if (dialog.Action == FormatDialogAction.Closed)
+            return true;
+        if (dialog.Action == FormatDialogAction.OpenAsIs)
+            return false;
+
+        OpenPath(path, skipFormatCheck: true);
+        if (currentTable != null && string.Equals(currentTable.FilePath, path, StringComparison.OrdinalIgnoreCase))
+            SetStatus("已修复文件格式：" + dialog.RepairSummary +
+                      (dialog.BackupPath != null ? $"（原文件备份为 {Path.GetFileName(dialog.BackupPath)}）" : "") +
+                      $"；已打开 {Path.GetFileName(path)}（{currentTable.RowCount:N0} 行）");
+        return true;
+    }
+
+    /// <summary>打开格式诊断窗口：看表头详情、错误位置和修复方案，并可直接修复（只改文件头，先备份）。</summary>
+    private void FixCurrentHeader_Click(object sender, RoutedEventArgs e)
+    {
+        if (currentTable == null || !ConfirmDiscardChanges())
+            return;
+
+        var path = currentTable.FilePath;
+        var dialog = new FormatDiagnoseDialog(path, openMode: false) { Owner = this };
+        dialog.ShowDialog();
+        if (!dialog.Repaired)
+            return;
+
+        if (currentTable != null && dialog.RepairedPaths.Any(p =>
+                string.Equals(p, currentTable.FilePath, StringComparison.OrdinalIgnoreCase)))
+            ReloadAfterHeaderFix(currentTable.FilePath);
+        SetStatus($"文件格式已修复：{dialog.RepairSummary}" +
+                  (dialog.BackupPath != null ? $"（原文件备份为 {Path.GetFileName(dialog.BackupPath)}）" : ""));
+    }
+    private void ScanHeaderFix_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ConfirmDiscardChanges())
+            return;
+
+        var start = currentTable != null
+            ? Path.GetDirectoryName(currentTable.FilePath)
+            : settings.LastOpenDirectory;
+        var dialog = new RepairDialog(start) { Owner = this };
+        dialog.ShowDialog();
+
+        if (currentTable != null && dialog.FixedPaths.Any(p =>
+                string.Equals(p, currentTable.FilePath, StringComparison.OrdinalIgnoreCase)))
+            ReloadAfterHeaderFix(currentTable.FilePath);
+    }
+
+    /// <summary>表头改完后重新打开同一个文件，让列数/备注反映修复后的状态。</summary>
+    private void ReloadAfterHeaderFix(string path)
+    {
+        var build = openedBuild;
+        try
+        {
+            var table = DbTable.Open(path, definitions, build);
+            LoadTable(table, build);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "表头已改好，但重新打开失败：" + Environment.NewLine + ex.Message,
+                "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void LoadTable(DbTable table, string build)
+    {        suppressDirty = true;
         try
         {
             if (dataView != null)
@@ -925,6 +1037,7 @@ public partial class MainWindow : Window
         if (DetailColumn.Width.Value > 1)
             settings.DetailPaneWidth = DetailColumn.Width.Value;
         settings.Save();
+        StopMcpBridge();
         undo?.Dispose();
         currentTable?.Dispose();
     }

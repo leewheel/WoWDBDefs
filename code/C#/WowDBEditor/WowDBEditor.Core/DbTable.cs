@@ -45,6 +45,11 @@ public sealed class DbTable : IDisposable
     public bool IsGeneric => wdbc?.IsGeneric ?? false;
     public string UnresolvedReason => wdbc?.UnresolvedReason;
 
+    /// <summary>WDBC 头里的字段数被自动纠正过（文件把列数写少了），可用“修复表头”改回真实列数。</summary>
+    public bool HeaderFieldsCorrected => wdbc?.FieldsCountCorrected ?? false;
+    /// <summary>文件头原本写的字段数（未被纠正时为 -1）。</summary>
+    public int HeaderFieldsDeclared => wdbc?.FieldsCountDeclared ?? -1;
+
     private DbTable(string filePath, string tableName, DBParser parser, Type recordType, IDictionary storage,
         DBDefinition definition, VersionDefinitions version, string buildString)
     {

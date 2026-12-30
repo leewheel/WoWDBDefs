@@ -63,6 +63,68 @@ foreach (var testCase in cases)
 }
 
 Console.WriteLine();
+Console.WriteLine("=== WDBC 表头修复 ===");
+var repairSample = cases.Select(c => c.Path).FirstOrDefault(File.Exists);
+if (repairSample == null)
+{
+    Console.WriteLine("SKIP: 没有可用的 WDBC 样本");
+}
+else
+{
+    try
+    {
+        WowDBEditor.SmokeTest.HeaderRepairTest.Run(repairSample, workDir);
+        Console.WriteLine("PASS");
+    }
+    catch (Exception ex)
+    {
+        failures++;
+        Console.WriteLine("FAIL: " + ex);
+    }
+}
+
+Console.WriteLine();
+Console.WriteLine("=== 表比较 + MCP ===");
+var diffSample = cases.Select(c => c.Path).FirstOrDefault(File.Exists);
+if (diffSample == null)
+{
+    Console.WriteLine("SKIP: 没有可用的 DBC 样本");
+}
+else
+{
+    try
+    {
+        WowDBEditor.SmokeTest.DiffAndMcpTest.Run(diffSample, definitionsDir, workDir);
+        Console.WriteLine("PASS");
+    }
+    catch (Exception ex)
+    {
+        failures++;
+        Console.WriteLine("FAIL: " + ex);
+    }
+}
+
+Console.WriteLine();
+Console.WriteLine("=== MCP 直连窗口（免路径） ===");
+if (diffSample == null)
+{
+    Console.WriteLine("SKIP: 没有可用的 DBC 样本");
+}
+else
+{
+    try
+    {
+        WowDBEditor.SmokeTest.LiveMcpTest.Run(diffSample, definitionsDir, workDir);
+        Console.WriteLine("PASS");
+    }
+    catch (Exception ex)
+    {
+        failures++;
+        Console.WriteLine("FAIL: " + ex);
+    }
+}
+
+Console.WriteLine();
 Console.WriteLine(failures == 0 ? "ALL PASS" : $"{failures} FAILURE(S)");
 return failures;
 
